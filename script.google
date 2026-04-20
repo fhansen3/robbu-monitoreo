@@ -1,0 +1,62 @@
+function logFirebaseSenders() {
+  // Configuración de Firebase
+  const firebaseUrl = "https://bases-efsi.firebaseio.com";
+  const secret = " aWZL37FfrieEhLnCGI3d3vJj4keu9MVm6ogDjSJv"; // Reemplaza con tu secret key de Firebase
+
+  // Obtener datos de senders
+  const sendersRef = firebaseUrl + "/senders.json?auth=" + secret;
+  const response = UrlFetchApp.fetch(sendersRef);
+  const sendersData = JSON.parse(response.getContentText());
+
+  // Crear mensaje único
+  let logMessage = "=== SENDERS LOG ===\n";
+  logMessage += "Usuario | Ult. Movimiento\n";
+  logMessage += "----------------------\n";
+  
+  // Tiempo actual (menos 3 horas)
+  const now = new Date();
+  now.setHours(now.getHours() - 3);
+  
+  for (const [sender, info] of Object.entries(sendersData)) {
+    // Convertir el tiempo guardado a minutos desde medianoche
+    const [date, time] = info.time.split(' ');
+    const [hours, minutes] = time.split(':');
+    const storedMinutes = parseInt(hours) * 60 + parseInt(minutes);
+    
+    // Convertir tiempo actual a minutos desde medianoche
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+    
+    // Calcular diferencia en minutos
+    let diffMinutes = currentMinutes - storedMinutes;
+    if (diffMinutes < 0) diffMinutes += 180; // Ajustar si pasa medianoche
+    
+    // Agregar ícono de llamita si han pasado más de 40 minutos
+    const flameIcon = diffMinutes > 40 ? "🔥 " : "";
+     logMessage += `${flameIcon}${sender} | ${info.time}\n`;
+    }
+
+  // Loggear todo en un solo mensaje
+  console.log(logMessage);
+  sendTelegram(logMessage);
+
+  // Enviar email
+  GmailApp.sendEmail(
+    "federico.hansen@cfa.com.ar",
+    "Estado de Senders - " + new Date().toLocaleString(),
+    logMessage
+  );
+
+    // spaz 10 a 19
+    // MDELVALLE 8 a 17
+    // spedraza  8 a 17 -> Martes 09 a 13 hs y de 16 a 20 hs
+    // MFIOROTTO  de 8 a 12 y de 16 a 19 hs. Tengo la hora de lactancia por eso hago 7 hs
+    // DLEMES de 9 a 18
+    // PROJAS  de 9 a 18
+    // CPANEBEVIGLIA   Lunes martes jueves y viernes de 8 a 17 y miercoles de 8 a 12 y de 160a 20.00
+    // noviedo 
+    // NMACIAS1 8 a 17
+    // MPAGES  9 a 18
+    // KBARRIENTOS   semana 08 a 17hs  y otra de  09  a 18hs , y asi...una y una
+    // AALMADA 9 a 18
+}
+
